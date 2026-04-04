@@ -127,6 +127,8 @@ async def test_on_state_init(
 
     await setup_pjlink_entry(hass)
 
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=10))
+
     state = hass.states.get("media_player.test")
     assert state.state == "on"
 
@@ -177,6 +179,8 @@ async def test_unavailable_time(
     """Test unavailable time projector error."""
 
     await setup_pjlink_entry(hass)
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=10))
 
     state = hass.states.get("media_player.test")
     assert state.state == "on"

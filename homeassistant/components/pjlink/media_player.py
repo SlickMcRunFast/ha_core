@@ -138,9 +138,13 @@ class PjLinkDevice(MediaPlayerEntity):
                     self._attr_name = projector.get_name()
                 inputs = projector.get_inputs()
         except ProjectorError as err:
-            if str(err) == "unavailable time" and self.projector().get_power():
-                pass
-                return True
+            if str(err) == "unavailable time":
+                try:
+                    if self.projector().get_power():
+                        pass
+                        return True
+                except ProjectorError as err_power:
+                    return False
             if str(err) == ERR_PROJECTOR_UNAVAILABLE:
                 return False
             raise
@@ -192,8 +196,13 @@ class PjLinkDevice(MediaPlayerEntity):
         except ProjectorError as err:
             if str(err) == "unavailable time":
                 self._force_off()
+                pass
             elif str(err) == ERR_PROJECTOR_UNAVAILABLE:
-                if self.projector().get_power():
+                try:
+                    if self.projector().get_power():
+                        self._force_off()
+                        pass
+                except ProjectorError as err_power:
                     pass
                 self._attr_available = False
             else:
