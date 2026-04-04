@@ -138,6 +138,9 @@ class PjLinkDevice(MediaPlayerEntity):
                     self._attr_name = projector.get_name()
                 inputs = projector.get_inputs()
         except ProjectorError as err:
+            if str(err) == "unavailable time" and self.projector().get_power():
+                pass
+                return True
             if str(err) == ERR_PROJECTOR_UNAVAILABLE:
                 return False
             raise
@@ -148,6 +151,7 @@ class PjLinkDevice(MediaPlayerEntity):
 
     def projector(self):
         """Create PJLink Projector instance."""
+        projector = None
 
         try:
             projector = Projector.from_address(self._host, self._port)
@@ -160,9 +164,9 @@ class PjLinkDevice(MediaPlayerEntity):
 
     def update(self) -> None:
         """Get the latest state from the device."""
-
         if not self._attr_available:
             self._attr_available = self._setup_projector()
+            return
 
         if not self._attr_available:
             self._force_off()
@@ -172,6 +176,9 @@ class PjLinkDevice(MediaPlayerEntity):
             with self.projector() as projector:
                 pwstate = projector.get_power()
                 if pwstate in ("on", "warm-up"):
+                    if not self._source_name_mapping:
+                        self._source_name_mapping = {format_input_source(*x): x for x in inputs}
+                        self._attr_source_list = sorted(self._source_name_mapping)
                     self._attr_state = MediaPlayerState.ON
                     self._attr_is_volume_muted = projector.get_mute()[1]
                     self._attr_source = format_input_source(*projector.get_input())
@@ -186,6 +193,8 @@ class PjLinkDevice(MediaPlayerEntity):
             if str(err) == "unavailable time":
                 self._force_off()
             elif str(err) == ERR_PROJECTOR_UNAVAILABLE:
+                if self.projector().get_power():
+                    pass
                 self._attr_available = False
             else:
                 raise
